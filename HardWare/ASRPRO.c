@@ -192,22 +192,106 @@ void ASRPRO_SendCMD2(int dat1, int dat2)
  * @brief  USART2中断处理函数
  * @param  无
  * @retval 无
- * @note   接收格式: 单字节16进制数据（01, 02, 03等）
+ * @note   接收格式: 
+ *         1. 单字节16进制数据（0x01, 0x02等）→ 转换为 "01", "02"
+ *         2. 字符串数据（以\r\n结尾）→ 直接存储字符串
  */
 void USART2_IRQHandler(void)
 {
+	static uint8_t RxState = 0;      // 0=等待, 1=接收中, 2=收到\r
+	static uint8_t pRxPacket = 0;
+	static uint32_t lastRxTime = 0;  // 用于超时判断
+	
 	if (USART_GetITStatus(USART2, USART_IT_RXNE) == SET)
 	{
 		uint8_t RxData = USART_ReceiveData(USART2);
 		
-		// 直接接收单字节数据
-		if (ASRPRO_RxFlag == 0)
+		// 调试：显示所有接收到的原始字节（16进制）
+		extern void Serial_SendString(char *String);
+		Serial_SendString("[0x");
+		// 转换为16进制字符串
+		char hex[3];
+		uint8_t high = (RxData >> 4);
+		uint8_t low = (RxData & 0x0F);
+		hex[0] = high > 9 ? high - 10 + 'A' : high + '0';
+		hex[1] = low > 9 ? low - 10 + 'A' : low + '0';
+		hex[2] = '\0';
+		Serial_SendString(hex);
+		Serial_SendString("] ");
+		
+		if (RxState == 0)
 		{
-			// 将16进制数据转换为字符串格式 "01", "02" 等
-			ASRPRO_RxPacket[0] = (RxData / 10) + '0';  // 十位
-			ASRPRO_RxPacket[1] = (RxData % 10) + '0';  // 个位
-			ASRPRO_RxPacket[2] = '\0';
-			ASRPRO_RxFlag = 1;
+			// 等待接收数据
+			if (ASRPRO_RxFlag == 0)
+			{
+				// 不过滤任何数据，全部处理
+				
+				// 判断是单字节数字还是字符串
+				if (RxData < 0x20)  // 控制字符（0x01-0x1F），认为是单字节数字
+				{
+					// 单字节数字模式：转换为字符串 "01", "02"
+					ASRPRO_RxPacket[0] = (RxData / 10) + '0';
+					ASRPRO_RxPacket[1] = (RxData % 10) + '0';
+					ASRPRO_RxPacket[2] = '\0';
+					ASRPRO_RxFlag = 1;
+				}
+				else  // 可打印字符，认为是字符串
+				{
+					// 字符串模式：开始接收
+					RxState = 1;
+					pRxPacket = 0;
+					ASRPRO_RxPacket[pRxPacket] = RxData;
+					pRxPacket++;
+				}
+			}
+		}
+		else if (RxState == 1)
+		{
+			// 接收字符串中
+			if (RxData == '\r')
+			{
+				RxState = 2;  // 收到\r，等待\n
+			}
+			else
+			{
+				if (pRxPacket < 19)  // 防止溢出
+				{
+					ASRPRO_RxPacket[pRxPacket] = RxData;
+					pRxPacket++;
+				}
+				else
+				{
+					// 缓冲区满，重置
+					RxState = 0;
+					pRxPacket = 0;
+				}
+			}
+		}
+		else if (RxState == 2)
+		{
+			// 等待\n
+			if (RxData == '\n')
+			{
+				// 接收完成
+				RxState = 0;
+				ASRPRO_RxPacket[pRxPacket] = '\0';
+				ASRPRO_RxFlag = 1;
+			}
+			else
+			{
+				// 不是\n，继续接收
+				RxState = 1;
+				if (pRxPacket < 19)
+				{
+					ASRPRO_RxPacket[pRxPacket] = '\r';
+					pRxPacket++;
+					if (pRxPacket < 19)
+					{
+						ASRPRO_RxPacket[pRxPacket] = RxData;
+						pRxPacket++;
+					}
+				}
+			}
 		}
 		
 		USART_ClearITPendingBit(USART2, USART_IT_RXNE);

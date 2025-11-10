@@ -24,6 +24,24 @@ extern const ChineseCell_t OLED_CF16x16[];
 extern const uint8_t Diode[];
 extern const uint8_t yi[];
 extern const uint8_t er[];
+extern const uint8_t biao1[];
+extern const uint8_t biao2[];
+extern const uint8_t biao3[];
+extern const uint8_t biao4[];
+extern const uint8_t biao5[];
+extern const uint8_t biao6[];
+extern const uint8_t biao7[];
+extern const uint8_t biao8[];
+extern const uint8_t biao9[];
+extern const uint8_t biao10[];
+extern const uint8_t biao11[];
+extern const uint8_t biao12[];
+extern const uint8_t biao13[];
+extern const uint8_t biao14[];
+extern const uint8_t biao15[];
+extern const uint8_t biao16[];
+extern const uint8_t biao17[];
+extern const uint8_t biao18[];
 /*按照上面的格式，在这个位置加入新的图像数据声明*/
 //...
 

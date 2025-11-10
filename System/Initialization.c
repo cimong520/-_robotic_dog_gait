@@ -435,6 +435,6 @@ void Task_Initialization(void){
 	testTaskID = Task_Add(Test_ESP8266, 10000, PRIORITY_LOW, "ESP8266Monitor"); // 每10秒输出状态信息
 	
 	//温湿度显示
-	TempHuimID = Task_Add(Update_TempHuim_Display, 2000, PRIORITY_NORMAL, "showTempHuim"); 
+	//TempHuimID = Task_Add(Update_TempHuim_Display, 2000, PRIORITY_NORMAL, "showTempHuim"); 
 	
 }

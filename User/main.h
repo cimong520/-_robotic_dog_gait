@@ -41,6 +41,7 @@ typedef struct
 	int x;
 	int y;
 	int z;
+	int alarm;
 	u8 led;         // 添加led字段
 	u16 motor_flag; // 添加motor_flag字段
 } flg;

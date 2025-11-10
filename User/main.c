@@ -93,32 +93,41 @@ int main(void)
 	
 	static uint8_t num1 = 0;
 	static uint16_t dogtime = 0;
+	Serial_SendString("mode");
 	while(1)
 	{	
+
+		// 语音控制：接收ASRPRO指令并设置小狗状态
 		if(ASRPRO_GetNumber(&data.Variable.com_num)){
-			Serial_SendString("收到数据");
-			Serial_SendNumber(data.Variable.com_num,2);
+			Serial_SendString("收到指令:");
+			Serial_SendNumber(data.Variable.com_num, 2);
+			Serial_SendString(" (原始:");
+			
+			// 显示原始接收的字符串
+			extern char ASRPRO_RxPacket[20];
+			Serial_SendString(ASRPRO_RxPacket);
+			Serial_SendString(")\r\n");
+			
+			// 过滤掉无效指令（00或其他无效值）
+			if(data.Variable.com_num > 0 && data.Variable.com_num <= 5){
+				// 设置小狗状态
+				Dog_SetState(data.Variable.com_num);
+			}
 		}
+		
+		// 状态机：根据当前状态执行动作（非阻塞）
+		Dog_StateMachine();
+		
 		uint32_t current_time = Task_GetSystemTime();
 
-		// 按键4：控制舵机转动
-		//if(Get_Key_4() == 4){
-		//	Serial_SendString("\r\n按键4按下\r\n");		
-		//}
+		// 按键4：测试摇腿（阻塞式，仅用于测试）
 		if(Get_Key_4() == 4){ 
-			Shake_Leg1(90,5);
+			Shake_Leg1(90, 5);
 		}
 		
-		
-		if( Get_Key_2() == 2 ){
-			
-			//num1++;
-			//if((num1%2) == 1)
-			// Down();
-			//else if((num1%2) == 0){ 
-			//March();}
+		// 按键2：测试前进（阻塞式，仅用于测试）
+		if(Get_Key_2() == 2){
 			March();
-			
 		}
 		
 		// 按键1：长按忘记WiFi，短按查看WiFi信息
