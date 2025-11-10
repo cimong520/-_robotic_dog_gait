@@ -170,7 +170,7 @@ void WIFI_GET_INFO(void){
 }
 
 // 将字符转换为数字 (ASCII '0'-'9' 转换为 0-9)
-uint8_t charToDigit(char c) {
+static uint8_t charToDigit(char c) {
     if (c >= '0' && c <= '9') {
         return c - '0';
     }
@@ -178,7 +178,7 @@ uint8_t charToDigit(char c) {
 }
 
 // 解析4位数字字符为整数 (例如 "2025" -> 2025)
-uint16_t parse4Digit(char* str) {
+static uint16_t parse4Digit(char* str) {
     return (charToDigit(str[0]) * 1000) + 
            (charToDigit(str[1]) * 100) + 
            (charToDigit(str[2]) * 10) + 
@@ -186,12 +186,12 @@ uint16_t parse4Digit(char* str) {
 }
 
 // 解析2位数字字符为整数 (例如 "06" -> 6)
-uint8_t parse2Digit(char* str) {
+static uint8_t parse2Digit(char* str) {
     return (charToDigit(str[0]) * 10) + charToDigit(str[1]);
 }
 
 //清空缓存区数据
-void Clear_BuffData(void)
+static void Clear_BuffData(void)
 {
 	memset(wifi.rxbuff,0,RXMAX);
 	wifi.rxcount = 0;

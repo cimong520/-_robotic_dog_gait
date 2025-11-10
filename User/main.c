@@ -6,6 +6,7 @@
 #include "../HardWare/esp8266.h"
 #include "../HardWare/Serial.h"
 #include "../HardWare/dog.h"
+#include "../HardWare/JDY31.h"
 
 #include "./main.h"
 #include "./menu.h"
@@ -96,6 +97,40 @@ int main(void)
 	Serial_SendString("mode");
 	while(1)
 	{	
+		// 蓝牙调试：显示接收到的数据
+		char bluetooth_buffer[RXMAX];
+		uint8_t rx_len = JDY31_GetData(bluetooth_buffer);
+		if (rx_len > 0) {
+			// 显示接收到的字节数
+			Serial_SendString("[蓝牙] 收到 ");
+			Serial_SendNumber(rx_len, 2);
+			Serial_SendString(" 字节: HEX[");
+			
+			// 显示原始数据（16进制）
+			for(int i = 0; i < rx_len; i++) {
+				if(bluetooth_buffer[i] < 0x10) Serial_SendString("0");
+				Serial_SendNumber(bluetooth_buffer[i], 2);
+				Serial_SendString(" ");
+			}
+			Serial_SendString("] STR[");
+			Serial_SendString(bluetooth_buffer);
+			Serial_SendString("]\r\n");
+			
+			// 回显给手机
+			JDY31_Printf("收到: %s\r\n", bluetooth_buffer);
+		}
+		uint8_t state = Dog_ParseCommand(bluetooth_buffer);
+		Serial_SendString("[调试] 解析结果: ");
+		Serial_SendNumber(state, 2);
+		Serial_SendString("\r\n");
+		if(state != 0xFF){
+			Serial_SendString("[调试] 设置状态: ");
+			Serial_SendNumber(state, 2);
+			Serial_SendString("\r\n");
+			Dog_SetState(state);
+		}else {
+			Serial_SendString("[调试] 无效命令\r\n");
+		}
 
 		// 语音控制：接收ASRPRO指令并设置小狗状态
 		if(ASRPRO_GetNumber(&data.Variable.com_num)){

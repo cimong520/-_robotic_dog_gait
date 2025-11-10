@@ -18,5 +18,8 @@ void JDY31_SendNumber(uint32_t Number, uint8_t Length);
 void JDY31_Printf(char *format, ...);
 void JDY31_DataAnylize(void);
 
+// 获取接收到的数据（自动清除标志和计数器）
+uint8_t JDY31_GetData(char *buffer);
+
 
 #endif

@@ -17,12 +17,12 @@ void JDY31_Init(void) {
   RCC_APB1PeriphClockCmd(RCC_APB1Periph_USART3, ENABLE);
 
   GPIO_InitStruct.GPIO_Pin = GPIO_Pin_10;
-  GPIO_InitStruct.GPIO_Mode = GPIO_Mode_AF_PP; // ¸´ÓÃÍÆÍìÊä³ö
+  GPIO_InitStruct.GPIO_Mode = GPIO_Mode_AF_PP; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   GPIO_InitStruct.GPIO_Speed = GPIO_Speed_50MHz;
   GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   GPIO_InitStruct.GPIO_Pin = GPIO_Pin_11;
-  GPIO_InitStruct.GPIO_Mode = GPIO_Mode_IN_FLOATING; // ¸¡¿ÕÊäÈë
+  GPIO_InitStruct.GPIO_Mode = GPIO_Mode_IN_FLOATING; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   USART_InitStruct.USART_BaudRate = 9600;
@@ -33,8 +33,8 @@ void JDY31_Init(void) {
   USART_InitStruct.USART_HardwareFlowControl = USART_HardwareFlowControl_None;
   USART_Init(USART3, &USART_InitStruct);
 
-  USART_ITConfig(USART3, USART_IT_RXNE, ENABLE); // Ê¹ÄÜUSART3½ÓÊÕÖĞ¶Ï
-  USART_ITConfig(USART3, USART_IT_IDLE, ENABLE); // Ê¹ÄÜUSART3½ÓÊÕÖĞ¶Ï
+  USART_ITConfig(USART3, USART_IT_RXNE, ENABLE); // Ê¹ï¿½ï¿½USART3ï¿½ï¿½ï¿½ï¿½ï¿½Ğ¶ï¿½
+  USART_ITConfig(USART3, USART_IT_IDLE, ENABLE); // Ê¹ï¿½ï¿½USART3ï¿½ï¿½ï¿½ï¿½ï¿½Ğ¶ï¿½
 
   NVIC_InitStruct.NVIC_IRQChannel = USART3_IRQn;
   NVIC_InitStruct.NVIC_IRQChannelCmd = ENABLE;
@@ -80,7 +80,7 @@ void JDY31_SendNumber(uint32_t Number, uint8_t Length) {
   }
 }
 
-// Ê¹ÓÃprintfÊ±½â³ıÏÂ·½ÆÁ±Î
+// Ê¹ï¿½ï¿½printfÊ±ï¿½ï¿½ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½ï¿½
 /*
 int fputc(int ch, FILE *f)
 {
@@ -108,18 +108,29 @@ void JDY31_Printf(char *format, ...) {
 //	}
 // }
 u8 JDY31_RxDataNum = 0;
-// Êı¾İ½ÓÊÕ
+// æ•°æ®æ¥æ”¶ä¸­æ–­
 void USART3_IRQHandler(void) {
+  // æ¥æ”¶ä¸­æ–­
   if (USART_GetITStatus(USART3, USART_IT_RXNE) == SET) {
-    USART_ClearITPendingBit(USART3, USART_IT_RXNE);
+    // è¯»å–æ•°æ®ï¼ˆè¯»å–DRä¼šè‡ªåŠ¨æ¸…é™¤RXNEæ ‡å¿—ï¼‰
     uint8_t data = USART_ReceiveData(USART3);
-    JDY31_RxData[JDY31_RxDataNum++] = data;
-    if (JDY31_RxDataNum >= RXMAX) {
-      JDY31_RxDataNum = 0;
+    
+    // å­˜å‚¨æ•°æ®
+    if (JDY31_RxDataNum < RXMAX - 1) {  // ç•™ä¸€ä¸ªä½ç½®ç»™'\0'
+      JDY31_RxData[JDY31_RxDataNum++] = data;
     }
   }
-  if (USART_GetITStatus(USART3, USART_IT_IDLE)) {
-    USART3->DR;
+  
+  // ç©ºé—²ä¸­æ–­ï¼ˆä¸€å¸§æ•°æ®æ¥æ”¶å®Œæˆï¼‰
+  if (USART_GetITStatus(USART3, USART_IT_IDLE) == SET) {
+    // æ¸…é™¤ç©ºé—²ä¸­æ–­æ ‡å¿—ï¼ˆå¿…é¡»å…ˆè¯»SRï¼Œå†è¯»DRï¼‰
+    volatile uint32_t temp;
+    temp = USART3->SR;  // è¯»SRå¯„å­˜å™¨
+    temp = USART3->DR;  // è¯»DRå¯„å­˜å™¨
+    (void)temp;         // é¿å…ç¼–è¯‘å™¨è­¦å‘Š
+    
+    // æ·»åŠ å­—ç¬¦ä¸²ç»“æŸç¬¦
+    JDY31_RxData[JDY31_RxDataNum] = '\0';
     JDY31_RxFlag = 1;
   }
 }
@@ -129,29 +140,50 @@ void USART3_IRQHandler(void) {
 #include "string.h"
 #include "../User/main.h"
 
-// Çå¿Õ»º´æÇøÊı¾İ
-void Clear_BuffData(void) {
+// ï¿½ï¿½Õ»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+static void Clear_BuffData(void) {
   memset(JDY31_RxData, 0, RXMAX);
   JDY31_RxDataNum = 0;
   JDY31_RxFlag = 0;
 }
 
-// ½«×Ö·û×ª»»ÎªÊı×Ö (ASCII '0'-'9' ×ª»»Îª 0-9)
-uint8_t charToDigit(char c) {
+/**
+ * @brief  è·å–æ¥æ”¶åˆ°çš„æ•°æ®ï¼ˆè‡ªåŠ¨æ¸…é™¤æ ‡å¿—ï¼‰
+ * @param  buffer: ç”¨äºå­˜å‚¨æ•°æ®çš„ç¼“å†²åŒº
+ * @retval æ¥æ”¶åˆ°çš„å­—èŠ‚æ•°ï¼Œ0è¡¨ç¤ºæ²¡æœ‰æ–°æ•°æ®
+ */
+uint8_t JDY31_GetData(char *buffer) {
+  if (JDY31_RxFlag == 1) {
+    // å¤åˆ¶æ•°æ®åˆ°ç”¨æˆ·ç¼“å†²åŒº
+    uint8_t len = JDY31_RxDataNum;
+    memcpy(buffer, JDY31_RxData, len);
+    buffer[len] = '\0';
+    
+    // è‡ªåŠ¨æ¸…é™¤æ ‡å¿—å’Œé‡ç½®è®¡æ•°å™¨
+    JDY31_RxFlag = 0;
+    JDY31_RxDataNum = 0;
+    
+    return len;  // è¿”å›æ¥æ”¶çš„å­—èŠ‚æ•°
+  }
+  return 0;  // æ²¡æœ‰æ–°æ•°æ®
+}
+
+// ï¿½ï¿½ï¿½Ö·ï¿½×ªï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½ (ASCII '0'-'9' ×ªï¿½ï¿½Îª 0-9)
+static uint8_t charToDigit(char c) {
   if (c >= '0' && c <= '9') {
     return c - '0';
   }
   return 0;
 }
 
-// ½âÎö4Î»Êı×Ö×Ö·ûÎªÕûÊı (ÀıÈç "2025" -> 2025)
-uint16_t parse4Digit(char *str) {
+// ï¿½ï¿½ï¿½ï¿½4Î»ï¿½ï¿½ï¿½ï¿½ï¿½Ö·ï¿½Îªï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½ "2025" -> 2025)
+static uint16_t parse4Digit(char *str) {
   return (charToDigit(str[0]) * 1000) + (charToDigit(str[1]) * 100) +
          (charToDigit(str[2]) * 10) + charToDigit(str[3]);
 }
 
-// ½âÎö2Î»Êı×Ö×Ö·ûÎªÕûÊı (ÀıÈç "06" -> 6)
-uint8_t parse2Digit(char *str) {
+// ï¿½ï¿½ï¿½ï¿½2Î»ï¿½ï¿½ï¿½ï¿½ï¿½Ö·ï¿½Îªï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½ "06" -> 6)
+static uint8_t parse2Digit(char *str) {
   return (charToDigit(str[0]) * 10) + charToDigit(str[1]);
 }
 
@@ -160,79 +192,79 @@ void JDY31_DataAnylize(void) {
     if (strstr((char *)JDY31_RxData, "Time")) {
       char *time_pos = strstr((char *)JDY31_RxData, "Time");
       if (time_pos) {
-        // ÒÆ¶¯µ½ "Time" ×Ö·û´®Ö®ºó
-        time_pos += 4; // "Time" ³¤¶ÈÎª4
+        // ï¿½Æ¶ï¿½ï¿½ï¿½ "Time" ï¿½Ö·ï¿½ï¿½ï¿½Ö®ï¿½ï¿½
+        time_pos += 4; // "Time" ï¿½ï¿½ï¿½ï¿½Îª4
 
-        // ÌáÈ¡Ğ¡Ê± (´Ó Time ºóÒ»Î»µ½ ':' Ö®¼ä)
-        char hour_str[3] = {0}; // ×î¶àÁ½Î»Êı×Ö
+        // ï¿½ï¿½È¡Ğ¡Ê± (ï¿½ï¿½ Time ï¿½ï¿½Ò»Î»ï¿½ï¿½ ':' Ö®ï¿½ï¿½)
+        char hour_str[3] = {0}; // ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½
         int i = 0;
         while (*time_pos != ':' && *time_pos != '\0' && i < 2) {
           hour_str[i++] = *time_pos++;
         }
 
-        // È·±£ÕÒµ½ÁË ':'
+        // È·ï¿½ï¿½ï¿½Òµï¿½ï¿½ï¿½ ':'
         if (*time_pos == ':') {
-          time_pos++; // Ìø¹ı ':'
+          time_pos++; // ï¿½ï¿½ï¿½ï¿½ ':'
 
-          // ÌáÈ¡·ÖÖÓ (´Ó ':' µ½ ';' Ö®¼ä)
+          // ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ ':' ï¿½ï¿½ ';' Ö®ï¿½ï¿½)
           char minute_str[3] = {0};
           i = 0;
           while (*time_pos != ';' && *time_pos != '\0' && i < 2) {
             minute_str[i++] = *time_pos++;
           }
 
-          // ×ª»»ÎªÊı×Ö²¢±£´æ
+          // ×ªï¿½ï¿½Îªï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½ï¿½ï¿½
           u8 hour = atoi(hour_str);
           u8 minute = atoi(minute_str);
 
-          MyRTC_Time[3] = hour;   // µÚÈıÎ»´æ´¢Ğ¡Ê±
-          MyRTC_Time[4] = minute; // µÚËÄÎ»´æ´¢·ÖÖÓ
+          MyRTC_Time[3] = hour;   // ï¿½ï¿½ï¿½ï¿½Î»ï¿½æ´¢Ğ¡Ê±
+          MyRTC_Time[4] = minute; // ï¿½ï¿½ï¿½ï¿½Î»ï¿½æ´¢ï¿½ï¿½ï¿½ï¿½
         }
       }
     }
     if (strstr((char *)JDY31_RxData, "Year")) {
       char *year_pos = strstr((char *)JDY31_RxData, "Year");
       if (year_pos) {
-        // ÒÆ¶¯µ½ "Year" ×Ö·û´®Ö®ºó
-        year_pos += 4; // "Year" ³¤¶ÈÎª4
+        // ï¿½Æ¶ï¿½ï¿½ï¿½ "Year" ï¿½Ö·ï¿½ï¿½ï¿½Ö®ï¿½ï¿½
+        year_pos += 4; // "Year" ï¿½ï¿½ï¿½ï¿½Îª4
 
-        // ÌáÈ¡Äê (´Ó Year ºóÒ»Î»µ½ ':' Ö®¼ä)
-        char year_str[5] = {0}; // ×î¶àËÄÎ»Êı×Ö
+        // ï¿½ï¿½È¡ï¿½ï¿½ (ï¿½ï¿½ Year ï¿½ï¿½Ò»Î»ï¿½ï¿½ ':' Ö®ï¿½ï¿½)
+        char year_str[5] = {0}; // ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½
         int i = 0;
         while (*year_pos != ':' && *year_pos != '\0' && i < 4) {
           year_str[i++] = *year_pos++;
         }
 
-        // È·±£ÕÒµ½ÁËµÚÒ»¸ö ':'
+        // È·ï¿½ï¿½ï¿½Òµï¿½ï¿½Ëµï¿½Ò»ï¿½ï¿½ ':'
         if (*year_pos == ':') {
-          year_pos++; // Ìø¹ıµÚÒ»¸ö ':'
+          year_pos++; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ ':'
 
-          // ÌáÈ¡ÔÂ (´ÓµÚÒ»¸ö ':' µ½µÚ¶ş¸ö ':' Ö®¼ä)
+          // ï¿½ï¿½È¡ï¿½ï¿½ (ï¿½Óµï¿½Ò»ï¿½ï¿½ ':' ï¿½ï¿½ï¿½Ú¶ï¿½ï¿½ï¿½ ':' Ö®ï¿½ï¿½)
           char month_str[3] = {0};
           i = 0;
           while (*year_pos != ':' && *year_pos != '\0' && i < 2) {
             month_str[i++] = *year_pos++;
           }
 
-          // È·±£ÕÒµ½ÁËµÚ¶ş¸ö ':'
+          // È·ï¿½ï¿½ï¿½Òµï¿½ï¿½ËµÚ¶ï¿½ï¿½ï¿½ ':'
           if (*year_pos == ':') {
-            year_pos++; // Ìø¹ıµÚ¶ş¸ö ':'
+            year_pos++; // ï¿½ï¿½ï¿½ï¿½ï¿½Ú¶ï¿½ï¿½ï¿½ ':'
 
-            // ÌáÈ¡ÈÕ (´ÓµÚ¶ş¸ö ':' µ½ ';' Ö®¼ä)
+            // ï¿½ï¿½È¡ï¿½ï¿½ (ï¿½ÓµÚ¶ï¿½ï¿½ï¿½ ':' ï¿½ï¿½ ';' Ö®ï¿½ï¿½)
             char day_str[3] = {0};
             i = 0;
             while (*year_pos != ';' && *year_pos != '\0' && i < 2) {
               day_str[i++] = *year_pos++;
             }
 
-            // ×ª»»ÎªÊı×Ö²¢±£´æ
+            // ×ªï¿½ï¿½Îªï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½ï¿½ï¿½
             u16 year = parse4Digit(year_str) - 6;
             u8 month = parse2Digit(month_str);
             u8 day = parse2Digit(day_str);
 
-            MyRTC_Time[0] = year;  // µÚ0Î»´æ´¢Äê
-            MyRTC_Time[1] = month; // µÚ1Î»´æ´¢ÔÂ
-            MyRTC_Time[2] = day;   // µÚ2Î»´æ´¢ÈÕ
+            MyRTC_Time[0] = year;  // ï¿½ï¿½0Î»ï¿½æ´¢ï¿½ï¿½
+            MyRTC_Time[1] = month; // ï¿½ï¿½1Î»ï¿½æ´¢ï¿½ï¿½
+            MyRTC_Time[2] = day;   // ï¿½ï¿½2Î»ï¿½æ´¢ï¿½ï¿½
           }
         }
       }
@@ -240,22 +272,22 @@ void JDY31_DataAnylize(void) {
 	if (strstr((char *)JDY31_RxData, "Temp")) {
       char *temp_pos = strstr((char *)JDY31_RxData, "Temp");
       if (temp_pos) {
-        // ÒÆ¶¯µ½ "Temp" ×Ö·û´®Ö®ºó
-        temp_pos += 4; // "Temp" ³¤¶ÈÎª4
+        // ï¿½Æ¶ï¿½ï¿½ï¿½ "Temp" ï¿½Ö·ï¿½ï¿½ï¿½Ö®ï¿½ï¿½
+        temp_pos += 4; // "Temp" ï¿½ï¿½ï¿½ï¿½Îª4
 
-        // ÌáÈ¡Êı×Ö²¿·Ö (´Ó Temp ºóÒ»Î»µ½ ';' Ö®¼ä)
-        char temp_str[4] = {0}; // ×î¶àÈıÎ»Êı×Ö
+        // ï¿½ï¿½È¡ï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½ (ï¿½ï¿½ Temp ï¿½ï¿½Ò»Î»ï¿½ï¿½ ';' Ö®ï¿½ï¿½)
+        char temp_str[4] = {0}; // ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½
         int i = 0;
         while (*temp_pos != ';' && *temp_pos != '\0' && i < 3) {
           temp_str[i++] = *temp_pos++;
         }
 
-        // ×ª»»ÎªÊı×Ö²¢±£´æµ½data.flag.alarm
+        // ×ªï¿½ï¿½Îªï¿½ï¿½ï¿½Ö²ï¿½ï¿½ï¿½ï¿½æµ½data.flag.alarm
         int temp_value = atoi(temp_str);
         data.flag.alarm = (u8)temp_value;
       }
     }
-	//JDY31_Printf("%s", JDY31_RxData);	//»Ø´«²âÊÔ
+	//JDY31_Printf("%s", JDY31_RxData);	//ï¿½Ø´ï¿½ï¿½ï¿½ï¿½ï¿½
 
     MyRTC_SetTime();
     Delay_ms(2000);

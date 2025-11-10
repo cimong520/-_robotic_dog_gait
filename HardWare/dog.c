@@ -2,7 +2,28 @@
 #include "servo.h"
 #include "delay.h"
 #include "../HardWare/OLED.h"
+#include <string.h>  // strcmp 函数
 
+// ==================== 命令表 ====================
+// CommandCmd 已在 dog.h 中定义，这里直接使用
+
+const CommandCmd cmd_table[] = {
+	{"0" , 0},{"stop",0 },{"停止" ,  0},
+	{"1" , 1},{"shake",1},{"摇手" ,  1},
+	{"2" , 2},{"forward",2},{"前进", 2},
+	{"3" , 3},{"back", 3 },{"后退" , 3},
+	{"4" , 4},{"right", 4},{"右转" , 4},
+	{"5" , 5},{"left", 5},{"左转" , 5},
+};
+//命令解析函数
+uint8_t Dog_ParseCommand(char *cmd){
+	for(int i = 0; i < (sizeof(cmd_table) / sizeof(cmd_table[0])); i++){  // 除法，不是减法！
+		if(strcmp(cmd, cmd_table[i].command) == 0){
+			return cmd_table[i].state;
+		}
+	}
+	return 0xFF;//无效命令;
+}
 // ==================== 状态机相关变量 ====================
 uint8_t dog_state = 0;           // 当前状态：0=停止, 1=摇手, 2=前进, 3=后退, 4=右转, 5=左转
 static uint8_t step_index = 0;   // 当前步骤索引

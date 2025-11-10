@@ -15,6 +15,7 @@
 #include "../HardWare/key.h"					//按键头文件
 #include "../HardWare/LED.h"					//LED灯头文件
 #include "../HardWare/servo.h"
+#include "../HardWare/JDY31.h"
 #include "../User/menu.h"					
 #include "MYRTC.h"
 

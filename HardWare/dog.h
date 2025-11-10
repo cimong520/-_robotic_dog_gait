@@ -4,6 +4,17 @@
 #include <stdint.h>
 #include "../System/Task.h"
 
+// 命令映射结构体
+typedef struct {
+    const char *command;
+    uint8_t state;
+} CommandCmd;
+
+// 命令表和解析函数
+extern const CommandCmd cmd_table[];
+extern const uint8_t cmd_table_size;
+uint8_t Dog_ParseCommand(char *cmd);
+
 // 基本动作函数（阻塞式，执行一次完整动作）
 void Stand (void);
 void Down (void);

@@ -37,7 +37,8 @@ void Initialization(void){
 	ASRPRO_Init();
 	//ESP8266_Config();
 	//Buzzer_Init();                //蜂鸣器初始化
-	Servo_Init();
+	Servo_Init();                   //舵机初始化
+	JDY31_Init();                   //蓝牙模块
 	// Check_the_network(); // 暂时注释掉，避免发送干扰命令
 	
 //	模块初始化调用
